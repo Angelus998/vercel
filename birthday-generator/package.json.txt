@@ -1,0 +1,13 @@
+
+{
+  "name": "birthday-image-generator",
+  "version": "1.0.0", 
+  "description": "Generador de imágenes de cumpleaños para n8n",
+  "main": "api/birthday-image.js",
+  "dependencies": {
+    "canvas": "^2.11.2"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}

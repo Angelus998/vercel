@@ -1,0 +1,8 @@
+
+{
+  "functions": {
+    "api/birthday-image.js": {
+      "maxDuration": 10
+    }
+  }
+}

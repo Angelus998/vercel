@@ -1,0 +1,96 @@
+// api/birthday-image.js - Servicio de generación de imágenes
+const { createCanvas, loadImage } = require('canvas');
+
+export default async function handler(req, res) {
+  // Configurar CORS
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+  
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  try {
+    const { nombre, unidad, backgroundBase64, config = {} } = req.body;
+    
+    if (!nombre || !unidad || !backgroundBase64) {
+      return res.status(400).json({ 
+        error: 'Faltan parámetros: nombre, unidad, backgroundBase64' 
+      });
+    }
+
+    // Configuración con valores por defecto
+    const {
+      width = 800,
+      height = 600,
+      nombreX = 400,
+      nombreY = 280,
+      unidadX = 400,
+      unidadY = 340,
+      nombreSize = 48,
+      unidadSize = 32,
+      nombreColor = '#FFFFFF',
+      unidadColor = '#E0E0E0',
+      fontFamily = 'Arial',
+      nombreAngle = 0,
+      unidadAngle = 0
+    } = config;
+
+    // Crear canvas
+    const canvas = createCanvas(width, height);
+    const ctx = canvas.getContext('2d');
+
+    // Cargar imagen de fondo
+    const backgroundBuffer = Buffer.from(backgroundBase64, 'base64');
+    const backgroundImage = await loadImage(backgroundBuffer);
+
+    // Dibujar imagen de fondo
+    ctx.drawImage(backgroundImage, 0, 0, width, height);
+
+    // Configurar texto base
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 1;
+    
+    // === DIBUJAR NOMBRE CON ROTACIÓN ===
+    ctx.save();
+    ctx.translate(nombreX, nombreY);
+    ctx.rotate((nombreAngle * Math.PI) / 180);
+    ctx.fillStyle = nombreColor;
+    ctx.font = `bold ${nombreSize}px ${fontFamily}`;
+    ctx.fillText(nombre, 0, 0);
+    ctx.restore();
+
+    // === DIBUJAR UNIDAD CON ROTACIÓN ===
+    ctx.save();
+    ctx.translate(unidadX, unidadY);
+    ctx.rotate((unidadAngle * Math.PI) / 180);
+    ctx.fillStyle = unidadColor;
+    ctx.font = `bold ${unidadSize}px ${fontFamily}`;
+    ctx.fillText(unidad, 0, 0);
+    ctx.restore();
+
+    // Convertir a buffer PNG
+    const imageBuffer = canvas.toBuffer('image/png');
+    
+    // Retornar imagen
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Content-Length', imageBuffer.length);
+    return res.end(imageBuffer);
+
+  } catch (error) {
+    console.error('Error generando imagen:', error);
+    return res.status(500).json({ 
+      error: 'Error interno del servidor',
+      message: error.message 
+    });
+  }
+}
